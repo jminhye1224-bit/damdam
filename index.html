@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>천로역정 - 함께 걷는 길 (예담 ❤ 민혜)</title>
+<style>
+  :root{ --mc-green:#5b8a3a; --mc-dark:#3a5a26; --mc-gold:#e0b020; --panel:#2b2b35; --stone:#6b6b6b; }
+  *{box-sizing:border-box; font-family:'Courier New', monospace;}
+  html,body{margin:0;height:100%;overflow:hidden;background:#9ad0f0;}
+  #app{position:fixed;inset:0;}
+  canvas{display:block;}
+
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;
+    z-index:20;background:rgba(15,20,30,.78);color:#fff;text-align:center;padding:20px;}
+  .hidden{display:none!important;}
+  .card{background:var(--panel);border:4px solid #11131c;border-radius:6px;
+    box-shadow:0 0 0 4px #3c3c4a, 8px 8px 0 rgba(0,0,0,.4);padding:26px 30px;max-width:540px;width:92%;}
+  h1{font-size:30px;margin:0 0 6px;color:var(--mc-gold);text-shadow:3px 3px 0 #000;letter-spacing:1px;}
+  h2{font-size:22px;margin:0 0 10px;color:#ffe;text-shadow:2px 2px 0 #000;}
+  p{line-height:1.6;margin:8px 0;color:#dfe3ea;}
+  .sub{color:#9aa3b2;font-size:13px;}
+  .btn{cursor:pointer;border:none;background:var(--mc-green);color:#fff;padding:14px 22px;font-size:17px;
+    font-weight:bold;border-radius:4px;box-shadow:0 5px 0 var(--mc-dark);transition:.05s;text-shadow:1px 1px 0 #000;margin:4px;}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--mc-dark);}
+  .btn.gold{background:var(--mc-gold);box-shadow:0 5px 0 #9a7a10;color:#222;text-shadow:none;}
+  .btn.stone{background:var(--stone);box-shadow:0 5px 0 #444;}
+  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px;}
+  input.code{text-transform:uppercase;text-align:center;letter-spacing:8px;font-size:26px;padding:10px;width:200px;
+    border:3px solid #000;border-radius:4px;background:#1a1a22;color:var(--mc-gold);}
+  .codebox{font-size:40px;letter-spacing:12px;color:var(--mc-gold);background:#11131c;padding:12px 18px;border-radius:6px;
+    border:3px solid #000;user-select:all;cursor:copy;display:inline-block;}
+  .charpick{display:flex;gap:18px;justify-content:center;margin:14px 0;}
+  .charcard{width:150px;padding:14px;border-radius:6px;border:4px solid #000;cursor:pointer;background:#1c1c26;}
+  .charcard.sel{outline:4px solid var(--mc-gold);}
+  .charcard.taken{opacity:.4;cursor:not-allowed;}
+  .avatar{width:64px;height:64px;margin:0 auto 8px;image-rendering:pixelated;display:block;}
+  .status{font-size:14px;color:#8fe08f;min-height:20px;margin-top:10px;}
+  .err{color:#ff8f8f;}
+
+  #hud{position:fixed;top:0;left:0;right:0;z-index:10;pointer-events:none;padding:12px;display:flex;justify-content:space-between;align-items:flex-start;}
+  .tag{background:rgba(0,0,0,.55);padding:6px 12px;border-radius:4px;color:#fff;font-size:14px;}
+  #coursebar{margin:0 auto;text-align:center;}
+  #courseTitle{color:var(--mc-gold);font-weight:bold;font-size:18px;text-shadow:2px 2px 0 #000;}
+  #conn.bad{color:#ff8f8f;}
+
+  #mg{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;flex-direction:column;align-items:center;padding:0 0 26px;}
+  #mg .panel{background:rgba(20,24,34,.93);border:4px solid #11131c;border-radius:8px;padding:16px 22px;
+    min-width:340px;max-width:90%;text-align:center;box-shadow:0 0 0 4px #3c3c4a;}
+  #mg .rule{font-size:14px;color:#cfe;margin:4px 0 12px;}
+  .bar{height:26px;background:#11131c;border:3px solid #000;border-radius:4px;overflow:hidden;}
+  .bar > i{display:block;height:100%;width:0%;background:linear-gradient(#7fe07f,#3a8a3a);transition:width .08s;}
+  .keys{margin-top:10px;font-size:13px;color:#9aa3b2;}
+  .big{font-size:30px;color:var(--mc-gold);font-weight:bold;text-shadow:2px 2px 0 #000;min-height:40px;margin:6px 0;}
+  .pill{display:inline-block;background:#11131c;border:2px solid #000;border-radius:4px;padding:3px 10px;margin:0 4px;color:#fff;}
+  .pill.on{background:var(--mc-green);}
+  .pill.you{outline:3px solid var(--mc-gold);}
+  kbd{background:#11131c;border:2px solid #000;border-bottom-width:4px;border-radius:4px;padding:2px 8px;color:#fff;font-weight:bold;}
+  #toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;background:rgba(0,0,0,.85);color:#fff;
+    padding:10px 18px;border-radius:6px;font-size:15px;opacity:0;transition:.3s;pointer-events:none;}
+  #toast.show{opacity:1;}
+  .heart{color:#ff6f8f;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="hud" class="hidden">
+  <div class="tag" id="meTag">나</div>
+  <div id="coursebar"><div id="courseTitle">길을 걷는 중...</div><div class="tag" id="courseStep" style="margin-top:4px;display:inline-block;"></div></div>
+  <div class="tag" id="conn">연결됨</div>
+</div>
+
+<div id="mg" class="hidden"><div class="panel">
+  <h2 id="mgTitle"></h2>
+  <div class="rule" id="mgRule"></div>
+  <div class="big" id="mgBig"></div>
+  <div class="bar"><i id="mgBar"></i></div>
+  <div class="keys" id="mgKeys"></div>
+</div></div>
+
+<div id="screen-title" class="overlay">
+  <div class="card">
+    <h1>천로역정 — 함께 걷는 길</h1>
+    <p class="sub">존 번연의 「천로역정」 속 다섯 코스를 두 사람이 협동으로 통과하는 커플 게임</p>
+    <p><span class="heart">❤</span> 예담 &amp; 민혜 <span class="heart">❤</span></p>
+    <div class="row">
+      <button class="btn gold" id="btnCreate">방 만들기 (코드 생성)</button>
+      <button class="btn stone" id="btnJoinOpen">코드로 참가</button>
+    </div>
+    <p class="sub" style="margin-top:16px;">두 사람이 각자 PC에서 접속해요. 한 명이 방을 만들어 <b>코드</b>를 알려주면,<br>다른 한 명이 그 코드로 참가합니다. (서버·회원가입 없이 코드만으로 연결돼요)</p>
+  </div>
+</div>
+
+<div id="screen-create" class="overlay hidden">
+  <div class="card">
+    <h2>이 코드를 상대에게 알려주세요</h2>
+    <div class="codebox" id="myCode" title="클릭하면 복사돼요">----</div>
+    <p class="sub" id="copyHint">코드를 클릭하면 복사됩니다.</p>
+    <p class="status" id="createStatus">상대를 기다리는 중...</p>
+    <button class="btn stone" id="backCreate">← 처음으로</button>
+  </div>
+</div>
+
+<div id="screen-join" class="overlay hidden">
+  <div class="card">
+    <h2>받은 코드를 입력하세요</h2>
+    <input class="code" id="joinInput" maxlength="6" placeholder="CODE" />
+    <div class="row"><button class="btn gold" id="btnJoinGo">입장하기</button><button class="btn stone" id="backJoin">← 처음으로</button></div>
+    <p class="status err" id="joinStatus"></p>
+  </div>
+</div>
+
+<div id="screen-char" class="overlay hidden">
+  <div class="card">
+    <h2>함께 걸을 캐릭터를 골라요</h2>
+    <p class="sub">두 사람이 서로 다른 캐릭터를 고르면 출발할 수 있어요.</p>
+    <div class="charpick">
+      <div class="charcard" data-char="yedam"><canvas class="avatar" data-av="yedam" width="16" height="16"></canvas><div><b style="color:#7fb0ff;">예담</b> <span class="sub">남</span></div></div>
+      <div class="charcard" data-char="minhye"><canvas class="avatar" data-av="minhye" width="16" height="16"></canvas><div><b style="color:#ff9fce;">민혜</b> <span class="sub">여</span></div></div>
+    </div>
+    <p class="status" id="charStatus">캐릭터를 선택하세요.</p>
+    <div class="row"><button class="btn gold hidden" id="btnStart">함께 출발! 🚶‍♂️🚶‍♀️</button><button class="btn stone" id="backChar">← 처음으로</button></div>
+  </div>
+</div>
+
+<div id="screen-card" class="overlay hidden">
+  <div class="card">
+    <h2 id="cardTitle"></h2>
+    <p id="cardLesson" style="font-size:17px;"></p>
+    <p class="sub" id="cardScripture"></p>
+    <p class="status" id="cardStatus"></p>
+    <button class="btn gold" id="btnNext">다음 길로 →</button>
+  </div>
+</div>
+
+<div id="screen-win" class="overlay hidden">
+  <div class="card">
+    <h1>🎉 천성에 도착했어요! 🎉</h1>
+    <p style="font-size:18px;">예담과 민혜는 절망의 늪, 좁은 문, 십자가 언덕, 곤고한 산을 <b>함께</b> 지나 마침내 천성에 들어섰어요.</p>
+    <p class="heart" style="font-size:17px;">서로를 기다려 주고, 짐을 나눠 지고, 손을 맞잡았기에 끝까지 함께할 수 있었습니다.</p>
+    <p class="sub">"두 사람이 한 사람보다 나음은 그들이 수고함으로 좋은 상을 얻을 것임이라" (전도서 4:9)</p>
+    <button class="btn gold" id="btnRestart">다시 함께 걷기</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import { joinRoom, selfId } from 'https://esm.sh/trystero@0.20.0/torrent';
+
+/* ---------- DOM helpers ---------- */
+const $=(id)=>document.getElementById(id);
+const show=(id)=>$(id).classList.remove('hidden');
+const hide=(id)=>$(id).classList.add('hidden');
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
+
+const CHAR={
+  yedam:{name:'예담',shirt:0x3a6fd8,pants:0x223a6b,hair:0x2a1a0a,skin:0xf0c8a0},
+  minhye:{name:'민혜',shirt:0xff7fc0,pants:0x9a2a6a,hair:0x3a1f10,skin:0xf6d2b0},
+};
+
+/* ---------- 코스 (천로역정 5코스) ---------- */
+const COURSES=[
+ {name:'절망의 늪',sub:'Slough of Despond',z:42,type:'hold',target:100,
+  rule:'두 사람이 <b>동시에</b> <kbd>Space</kbd>를 누르고 있어야 디딤돌 다리가 차올라요.',
+  lesson:'혼자서는 빠져나올 수 없는 낙심의 늪도, 서로 손을 맞잡으면 건널 수 있어요.',
+  scripture:'"내가 너와 함께 하여 너를 도와주리라" (이사야 41:10)'},
+ {name:'좁은 문',sub:'The Wicket Gate',z:96,type:'sync',target:1,
+  rule:'"<b>지금!</b>" 신호가 뜨면 두 사람이 <kbd>E</kbd>를 <b>동시에</b> 누르세요.',
+  lesson:'같은 목표를 향해 마음과 때를 맞추는 것 — 그것이 동행의 시작이에요.',
+  scripture:'"좁은 문으로 들어가라" (마태복음 7:13)'},
+ {name:'십자가 언덕',sub:'Hill of the Cross',z:150,type:'mash',target:50,
+  rule:'두 사람이 함께 <kbd>Space</kbd>를 <b>연타</b>해 무거운 죄의 짐을 들어 내려놓으세요.',
+  lesson:'서로의 짐을 함께 질 때, 무거운 짐도 가벼워지고 마음이 자유로워져요.',
+  scripture:'"너희가 짐을 서로 지라" (갈라디아서 6:2)'},
+ {name:'곤고한 산',sub:'Hill Difficulty',z:206,type:'turn',target:10,
+  rule:'화면이 가리키는 사람이 <kbd>Space</kbd>를 눌러 <b>번갈아</b> 한 칸씩 올라가요.',
+  lesson:'앞서가지 않고 서로의 속도를 기다려 줄 때, 가파른 길도 끝까지 함께해요.',
+  scripture:'"오래 참음으로 서로 용납하고" (에베소서 4:2)'},
+ {name:'천성 문',sub:'The Celestial City',z:262,type:'final',target:1,
+  rule:'문 앞에서 두 사람이 <kbd>E</kbd>를 <b>함께</b> 눌러 천성으로 들어가요.',
+  lesson:'먼 길을 함께 걸어온 두 사람 — 서로를 더 깊이 이해하게 되었어요.',
+  scripture:'"두 사람이 한 사람보다 나으니" (전도서 4:9)'},
+];
+
+/* ---------- Three.js ---------- */
+let renderer,scene,camera,clock;
+const world=new THREE.Group();
+const players={};
+let gates=[];
+
+function makePixelTex(rows){
+  const n=rows.length;const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){g.fillStyle='#'+rows[y][x].toString(16).padStart(6,'0');g.fillRect(x,y,1,1);}
+  const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;return t;
+}
+function grassTex(){const b=[0x6aa83a,0x5b9a30,0x73b342,0x659e36];const r=[];for(let y=0;y<8;y++){const rr=[];for(let x=0;x<8;x++)rr.push(b[(Math.random()*b.length)|0]);r.push(rr);}return makePixelTex(r);}
+function box(w,h,d,color,tex){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),tex?new THREE.MeshLambertMaterial({map:tex}):new THREE.MeshLambertMaterial({color}));}
+
+function initThree(){
+  renderer=new THREE.WebGLRenderer({antialias:false});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  renderer.setSize(innerWidth,innerHeight);
+  $('app').appendChild(renderer.domElement);
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x9ad0f0);
+  scene.fog=new THREE.Fog(0x9ad0f0,45,140);
+  camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,600);
+  scene.add(new THREE.AmbientLight(0xffffff,0.78));
+  const sun=new THREE.DirectionalLight(0xffffff,0.8);sun.position.set(20,40,-10);scene.add(sun);
+  scene.add(world);buildWorld();
+  clock=new THREE.Clock();
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+  animate();
+}
+
+function tree(x,z,leaf=0x3a7a2a){const t=new THREE.Group();const tr=box(0.8,3,0.8,0x6a4a2a);tr.position.y=1.5;t.add(tr);const tp=box(3,3,3,leaf);tp.position.y=4;t.add(tp);t.position.set(x,0,z);world.add(t);}
+
+function buildWorld(){
+  const grass=grassTex();
+  const pathLen=300,pathW=22;
+  const ground=box(pathW,2,pathLen,0x5b9a30,grass);ground.position.set(0,-1,pathLen/2-20);world.add(ground);
+  for(let z=-10;z<pathLen-20;z+=4){for(const sx of[-pathW/2+0.5,pathW/2-0.5]){const f=box(0.6,1.4,0.6,0x6a4a2a);f.position.set(sx,0.7,z);world.add(f);}}
+  COURSES.forEach((c,i)=>{decorate(c);gates.push(c.type==='final'?celestialGate(c.z):gate(c.z+1.5));});
+  for(let i=0;i<14;i++){const cl=box(4+Math.random()*4,2,3,0xffffff);cl.position.set((Math.random()-0.5)*60,22+Math.random()*8,Math.random()*260);world.add(cl);}
+}
+function decorate(c){
+  const z=c.z;
+  if(c.type==='hold'){for(let dz=-6;dz<=6;dz+=2)for(let dx=-8;dx<=8;dx+=2){const m=box(2,0.4,2,0x3a3320);m.position.set(dx,0.2,z+dz);world.add(m);}tree(-9,z-6,0x2a4a2a);tree(9,z+4,0x2a4a2a);}
+  else if(c.type==='sync'){for(const sx of[-2.2,2.2]){const p=box(1.2,6,1.2,0x8a8a8a);p.position.set(sx,3,z);world.add(p);}tree(-9,z-4);tree(9,z+4);}
+  else if(c.type==='mash'){const h=box(10,4,10,0x6a8a3a);h.position.set(0,1,z+7);world.add(h);const cr=new THREE.Group();const v=box(0.7,6,0.7,0x7a5a2a);v.position.y=3;cr.add(v);const hh=box(3,0.7,0.7,0x7a5a2a);hh.position.y=4;cr.add(hh);cr.position.set(0,3,z+7);world.add(cr);}
+  else if(c.type==='turn'){for(let s=0;s<8;s++){const st=box(14-s*1.2,1.2,3,0x8a7a6a);st.position.set(0,0.6+s*1.0,z+5+s*1.2);world.add(st);}tree(-9,z-6,0x2a5a3a);}
+  else{for(let dx=-8;dx<=8;dx+=2)for(let dz=0;dz<10;dz+=2){const g=box(2,0.4,2,0xe8c84a);g.position.set(dx,0.2,z+dz);world.add(g);}}
+}
+function gate(z){const g=new THREE.Group();for(let dx=-9;dx<=9;dx+=1.6){if(Math.abs(dx)<2)continue;const b=box(1.5,4,1.2,0x7a4a2a);b.position.set(dx,2,z);g.add(b);}const door=box(3.6,4,0.8,0x8a5a2a);door.position.set(0,2,z);g.add(door);g.userData={door,closed:true,z};world.add(g);return g;}
+function celestialGate(z){const g=new THREE.Group();for(const sx of[-3,3]){const p=box(1.4,8,1.4,0xf0d050);p.position.set(sx,4,z);g.add(p);}const top=box(8,1.4,1.4,0xf0d050);top.position.set(0,8,z);g.add(top);const door=box(5,7,0.6,0xfff0a0);door.position.set(0,3.5,z);g.add(door);g.userData={door,closed:true,z};world.add(g);return g;}
+function openGate(i){const g=gates[i];if(!g||!g.userData.closed)return;g.userData.closed=false;const d=g.userData.door,s=performance.now();(function drop(){const t=(performance.now()-s)/700;d.position.y-=0.18;if(t<1)requestAnimationFrame(drop);else d.visible=false;})();}
+
+/* ---------- 캐릭터 ---------- */
+function buildChar(key){
+  const info=CHAR[key];const g=new THREE.Group();
+  const head=box(1.1,1.1,1.1,info.skin);head.position.y=4.2;g.add(head);
+  const hair=box(1.2,0.4,1.2,info.hair);hair.position.y=4.85;g.add(hair);
+  if(key==='minhye'){const s1=box(0.3,1.2,0.3,info.hair);s1.position.set(-0.62,4.0,0);const s2=s1.clone();s2.position.x=0.62;g.add(s1,s2);}
+  for(const ex of[-0.25,0.25]){const e=box(0.18,0.18,0.1,0x111111);e.position.set(ex,4.25,0.56);g.add(e);}
+  const body=box(1.1,1.6,0.6,info.shirt);body.position.y=2.85;g.add(body);
+  function limb(w,h,d,col,x,pivotY){const m=box(w,h,d,col);const p=new THREE.Group();p.position.set(x,pivotY,0);m.position.y=-(pivotY- (pivotY-h/2- (pivotY-h)) );m.position.y=-h/2;p.add(m);g.add(p);return p;}
+  const parts={
+    lArm:limb(0.4,1.6,0.4,info.shirt,-0.78,3.65),
+    rArm:limb(0.4,1.6,0.4,info.shirt,0.78,3.65),
+    lLeg:limb(0.5,1.6,0.5,info.pants,-0.3,1.8),
+    rLeg:limb(0.5,1.6,0.5,info.pants,0.3,1.8),
+  };
+  const tag=nameTag(info.name);tag.position.y=5.7;g.add(tag);
+  return {group:g,parts};
+}
+function nameTag(text){const c=document.createElement('canvas');c.width=128;c.height=40;const x=c.getContext('2d');x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,128,40);x.fillStyle='#fff';x.font='bold 22px monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(text,64,21);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(3,0.95,1);return sp;}
+function spawn(slot,key,x){if(players[slot])world.remove(players[slot].group);const b=buildChar(key);players[slot]={...b,char:key,x:x,z:0,rot:0,moving:false,_pulse:0};world.add(b.group);}
+
+/* ---------- 입력 ---------- */
+const keys={};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(!keys[k])onPress(k);keys[k]=true;});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;onRelease(k);});
+
+/* ---------- 상태 ---------- */
+const PH={LOBBY:'lobby',WALK:'walk',MG:'mg',CARD:'card',WIN:'win'};
+let phase=PH.LOBBY, courseIndex=0, isHost=false, connected=false;
+let myChar=null, otherChar=null, meReady=false, otherReady=false;
+let mg=null;
+const myIn={hold:false,taps:0,turnAt:0,pressE:0};
+const otIn={hold:false,taps:0,turnAt:0,pressE:0};
+let cardReadyMe=false, cardReadyOther=false;
+
+/* ---------- 네트워크 ---------- */
+let room=null, sendPos,sendInp,sendState,sendLobby, otherId=null;
+function startRoom(code){
+  room=joinRoom({appId:'cheonro-yedam-minhye-v1'},code);
+  const [sp,gp]=room.makeAction('pos'); sendPos=sp;
+  const [si,gi]=room.makeAction('inp'); sendInp=si;
+  const [ss,gs]=room.makeAction('gst'); sendState=ss;
+  const [sl,gl]=room.makeAction('lob'); sendLobby=sl;
+
+  gp(d=>{ if(!players.other&&d.char)spawn('other',d.char,1.6); const p=players.other; if(!p)return; p.x=d.x;p.z=d.z;p.rot=d.rot;p.moving=d.moving;p.char=d.char; });
+  gi(d=>{
+    if(d.hold!==undefined)otIn.hold=d.hold;
+    if(d.tap)otIn.taps++;
+    if(d.turn)otIn.turnAt=performance.now();
+    if(d.pressE)otIn.pressE=performance.now();
+    if(d.cardReady){cardReadyOther=true; tryAdvance();}
+  });
+  gs(d=>{ if(!isHost) applyAuthState(d); });
+  gl(d=>{ if(d.char!==undefined)otherChar=d.char; if(d.ready!==undefined)otherReady=d.ready; refreshCharScreen(); if(phase===PH.LOBBY&&meReady&&otherReady)beginGame(); });
+
+  room.onPeerJoin(id=>{
+    otherId=id; connected=true; isHost=selfId<id;
+    $('createStatus').textContent='상대가 입장했어요! 캐릭터를 골라요.';
+    hide('screen-create');hide('screen-join');show('screen-char');
+    if(myChar)sendLobby({char:myChar,ready:meReady});
+  });
+  room.onPeerLeave(()=>{connected=false;$('conn').textContent='상대 연결 끊김';$('conn').classList.add('bad');toast('상대의 연결이 끊겼어요.');});
+}
+
+/* ---------- 처음 화면으로 돌아가기 ---------- */
+function goHome(){
+  if(phase!==PH.LOBBY){location.reload();return;} // 게임 진행 중이면 전체 초기화
+  try{room&&room.leave&&room.leave();}catch(e){}
+  room=null;connected=false;otherId=null;isHost=false;
+  myChar=null;otherChar=null;meReady=false;otherReady=false;mg=null;courseIndex=0;
+  ['me','other'].forEach(s=>{if(players[s]){world.remove(players[s].group);delete players[s];}});
+  ['screen-create','screen-join','screen-char','screen-card','screen-win','hud','mg'].forEach(hide);
+  $('myCode').textContent='----';
+  $('createStatus').textContent='상대를 기다리는 중...';
+  $('copyHint').textContent='코드를 클릭하면 복사됩니다.';
+  $('joinInput').value='';$('joinStatus').textContent='';
+  $('conn').textContent='연결됨';$('conn').classList.remove('bad');
+  document.querySelectorAll('.charcard').forEach(el=>el.classList.remove('sel','taken'));
+  $('charStatus').textContent='캐릭터를 선택하세요.';
+  $('btnStart').classList.add('hidden');$('btnStart').textContent='함께 출발! 🚶‍♂️🚶‍♀️';
+  show('screen-title');
+}
+$('backCreate').onclick=goHome;
+$('backJoin').onclick=goHome;
+$('backChar').onclick=goHome;
+$('btnRestart').onclick=()=>location.reload();
+
+/* ---------- 로비 ---------- */
+function randCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[(Math.random()*a.length)|0];return s;}
+$('btnCreate').onclick=()=>{const code=randCode();$('myCode').textContent=code;hide('screen-title');show('screen-create');startRoom(code);};
+$('myCode').onclick=()=>{navigator.clipboard?.writeText($('myCode').textContent).then(()=>$('copyHint').textContent='복사됐어요! 상대에게 붙여넣어 알려주세요.');};
+$('btnJoinOpen').onclick=()=>{hide('screen-title');show('screen-join');$('joinInput').focus();};
+$('btnJoinGo').onclick=()=>{const code=$('joinInput').value.trim().toUpperCase();if(code.length<3){$('joinStatus').textContent='코드를 정확히 입력해주세요.';return;}$('joinStatus').textContent='연결 중...';startRoom(code);setTimeout(()=>{if(!connected)$('joinStatus').textContent='상대를 찾는 중... 코드가 같은지 확인해주세요.';},4500);};
+
+function drawAvatar(cv,key){const info=CHAR[key];const g=cv.getContext('2d');const px=(x,y,w,h,c)=>{g.fillStyle='#'+c.toString(16).padStart(6,'0');g.fillRect(x,y,w,h);};g.clearRect(0,0,16,16);px(5,1,6,4,info.hair);px(6,3,4,3,info.skin);px(7,4,1,1,0x111111);px(9,4,1,1,0x111111);px(5,6,6,5,info.shirt);px(4,6,1,4,info.shirt);px(11,6,1,4,info.shirt);px(6,11,2,4,info.pants);px(8,11,2,4,info.pants);}
+document.querySelectorAll('[data-av]').forEach(c=>drawAvatar(c,c.dataset.av));
+document.querySelectorAll('.charcard').forEach(el=>{el.onclick=()=>{const ch=el.dataset.char;if(ch===otherChar){toast('상대가 고른 캐릭터예요!');return;}myChar=ch;meReady=false;$('btnStart').textContent='함께 출발! 🚶‍♂️🚶‍♀️';sendLobby&&sendLobby({char:myChar,ready:false});refreshCharScreen();};});
+function refreshCharScreen(){
+  document.querySelectorAll('.charcard').forEach(el=>{const ch=el.dataset.char;el.classList.toggle('sel',ch===myChar);el.classList.toggle('taken',ch===otherChar&&ch!==myChar);});
+  const both=myChar&&otherChar&&myChar!==otherChar;
+  if(!myChar)$('charStatus').textContent='캐릭터를 선택하세요.';
+  else if(!otherChar)$('charStatus').textContent=`${CHAR[myChar].name} 선택! 상대를 기다려요...`;
+  else if(myChar===otherChar)$('charStatus').textContent='둘이 같은 캐릭터예요. 한 명이 바꿔주세요.';
+  else $('charStatus').textContent='둘 다 준비됐어요! 출발 버튼을 눌러요.';
+  $('btnStart').classList.toggle('hidden',!both);
+}
+$('btnStart').onclick=()=>{meReady=true;sendLobby({char:myChar,ready:true});$('btnStart').textContent='상대를 기다리는 중...';if(meReady&&otherReady)beginGame();};
+
+/* ---------- 게임 시작 ---------- */
+function beginGame(){
+  if(phase!==PH.LOBBY)return;
+  hide('screen-char');show('hud');
+  spawn('me',myChar,-1.6); spawn('other',otherChar,1.6);
+  $('meTag').textContent=`나 = ${CHAR[myChar].name}`;
+  $('meTag').style.color=myChar==='yedam'?'#7fb0ff':'#ff9fce';
+  courseIndex=0;phase=PH.WALK;setCourseTitle();
+  toast('함께 길을 걸어요! WASD / 화살표로 이동');
+}
+function setCourseTitle(){const c=COURSES[courseIndex];$('courseTitle').textContent=`${courseIndex+1}코스 · ${c.name}`;$('courseStep').textContent=`${c.sub} (${courseIndex+1}/${COURSES.length})`;}
+
+/* ---------- 미니게임 ---------- */
+function startMinigame(){
+  const c=COURSES[courseIndex];
+  phase=PH.MG; myIn.hold=otIn.hold=false; myIn.taps=otIn.taps=0; myIn.turnAt=otIn.turnAt=0; myIn.pressE=otIn.pressE=0;
+  mg={type:c.type,progress:0,target:c.target,success:false,turn:'yedam',sub:'play',cueAt:0,_cons:{yedam:0,minhye:0},_pe:{me:0,ot:0}};
+  if(c.type==='sync'){mg.sub='wait';mg.cueAt=performance.now()+1500+Math.random()*2800;}
+  show('mg');$('mgTitle').innerHTML=`${c.name} <span class="sub">${c.sub}</span>`;$('mgRule').innerHTML=c.rule;
+  renderMg();toast(`「${c.name}」 — 함께 통과해요!`);
+}
+function hostUpdateMg(dt){
+  if(!isHost||!mg||mg.success)return;
+  const c=COURSES[courseIndex];
+  if(c.type==='hold'){
+    mg.progress+=(myIn.hold&&otIn.hold?22:-10)*dt;
+    mg.progress=Math.max(0,Math.min(mg.target,mg.progress));
+    if(mg.progress>=mg.target)finish();
+  } else if(c.type==='mash'){
+    mg.progress=Math.min(mg.target,myIn.taps+otIn.taps);
+    if(mg.progress>=mg.target)finish();
+  } else if(c.type==='turn'){
+    const yTs=myChar==='yedam'?myIn.turnAt:otIn.turnAt;
+    const mTs=myChar==='minhye'?myIn.turnAt:otIn.turnAt;
+    const curTs=mg.turn==='yedam'?yTs:mTs;
+    if(curTs>mg._cons[mg.turn]){mg._cons[mg.turn]=curTs;mg.progress++;mg.turn=mg.turn==='yedam'?'minhye':'yedam';}
+    if(mg.progress>=mg.target)finish();
+  } else if(c.type==='sync'){
+    if(mg.sub==='wait'){
+      if((myIn.pressE>mg._pe.me)||(otIn.pressE>mg._pe.ot)){mg._pe.me=myIn.pressE;mg._pe.ot=otIn.pressE;mg.cueAt=performance.now()+1500+Math.random()*2200;toast('너무 일찍! 신호를 기다려요.');}
+      if(performance.now()>=mg.cueAt){mg.sub='go';mg.goAt=performance.now();mg._pe.me=myIn.pressE;mg._pe.ot=otIn.pressE;}
+    } else if(mg.sub==='go'){
+      const a=myIn.pressE>mg._pe.me?myIn.pressE:0, b=otIn.pressE>mg._pe.ot?otIn.pressE:0;
+      if(a&&b&&Math.abs(a-b)<800)finish();
+    }
+  } else if(c.type==='final'){
+    if(myIn.pressE&&otIn.pressE&&Math.abs(myIn.pressE-otIn.pressE)<900)finish();
+  }
+  broadcastState('mg');
+}
+function finish(){if(mg.success)return;mg.success=true;mg.progress=mg.target;broadcastState('mg');toast('성공! 🎉');setTimeout(goToCard,950);}
+function broadcastState(p){if(isHost&&sendState)sendState({phase:p,course:courseIndex,mg});}
+function applyAuthState(d){
+  courseIndex=d.course;setCourseTitle();
+  if(d.phase==='mg'){if(phase!==PH.MG)startMinigame();mg=d.mg;renderMg();}
+  else if(d.phase==='card'){if(phase!==PH.CARD){openGate(courseIndex);showCard();}}
+}
+function goToCard(){if(isHost){openGate(courseIndex);broadcastState('card');}showCard();}
+function showCard(){
+  phase=PH.CARD;const c=COURSES[courseIndex];hide('mg');
+  $('cardTitle').textContent=`${c.name} 통과!`;$('cardLesson').textContent=c.lesson;$('cardScripture').textContent=c.scripture;
+  $('cardStatus').textContent='두 사람 다 준비되면 다음 길로 떠나요.';
+  $('btnNext').textContent=(courseIndex>=COURSES.length-1)?'천성으로! ✨':'다음 길로 →';
+  $('btnNext').classList.remove('hidden');show('screen-card');
+  cardReadyMe=false;cardReadyOther=false;
+}
+$('btnNext').onclick=()=>{cardReadyMe=true;$('btnNext').classList.add('hidden');$('cardStatus').textContent='상대가 준비하면 출발해요...';sendInp&&sendInp({cardReady:true});tryAdvance();};
+function tryAdvance(){
+  if(!(cardReadyMe&&cardReadyOther))return;
+  if(courseIndex>=COURSES.length-1){doWin();return;}
+  courseIndex++;phase=PH.WALK;hide('screen-card');setCourseTitle();toast('다음 길로! 함께 걸어요 🚶');
+}
+function doWin(){if(phase===PH.WIN)return;phase=PH.WIN;hide('mg');hide('screen-card');show('screen-win');}
+
+/* ---------- 미니게임 키 ---------- */
+function onPress(k){
+  if(phase===PH.MG&&mg){const c=COURSES[courseIndex];
+    if(c.type==='hold'&&k===' '){myIn.hold=true;sendInp({hold:true});}
+    if(c.type==='mash'&&k===' '){myIn.taps++;sendInp({tap:true});if(players.me)players.me._pulse=0.25;}
+    if(c.type==='turn'&&k===' '){myIn.turnAt=performance.now();sendInp({turn:true});}
+    if((c.type==='sync'||c.type==='final')&&k==='e'){myIn.pressE=performance.now();sendInp({pressE:true});}
+  }
+  if(phase===PH.CARD&&k==='enter'&&!cardReadyMe)$('btnNext').click();
+}
+function onRelease(k){if(phase===PH.MG&&mg&&COURSES[courseIndex].type==='hold'&&k===' '){myIn.hold=false;sendInp({hold:false});}}
+
+/* ---------- 미니게임 렌더 ---------- */
+function renderMg(){
+  if(!mg)return;const c=COURSES[courseIndex];
+  const pct=Math.round((mg.progress/mg.target)*100);
+  let barW=pct; if(c.type==='sync'||c.type==='final')barW=mg.success?100:8;
+  $('mgBar').style.width=barW+'%';
+  let big='',keys='';const yN='예담',mN='민혜';
+  if(c.type==='hold'){const me=myIn.hold,ot=otIn.hold;big=(me&&ot)?'💪 함께 건너는 중!':'손을 맞잡아요';
+    keys=pill(yN,myChar==='yedam'?me:ot,myChar==='yedam')+pill(mN,myChar==='minhye'?me:ot,myChar==='minhye')+'<br>둘 다 <kbd>Space</kbd>를 누르고 있어야 차올라요';}
+  else if(c.type==='mash'){big=`${Math.floor(mg.progress)} / ${mg.target} 번`;keys='함께 <kbd>Space</kbd> 연타! 서로의 짐을 나눠 들어요';}
+  else if(c.type==='turn'){const tn=mg.turn==='yedam'?yN:mN;const myTurn=mg.turn===myChar;big=myTurn?`👉 지금 ${CHAR[myChar].name} 차례! Space`:`${tn} 차례를 기다려요`;keys=`오른 칸: ${mg.progress} / ${mg.target} · 번갈아 <kbd>Space</kbd>`;}
+  else if(c.type==='sync'){big=mg.success?'✅ 동시에 열었어요!':(mg.sub==='go'?'🟢 지금! E 를 눌러요!':'⏳ 신호를 기다려요...');keys='신호에 맞춰 두 사람이 <kbd>E</kbd>를 동시에';}
+  else if(c.type==='final'){big=mg.success?'✨ 함께 천성으로!':'문 앞에서 함께 E';keys='두 사람이 <kbd>E</kbd>를 함께 눌러요';}
+  $('mgBig').innerHTML=big;$('mgKeys').innerHTML=keys;
+}
+function pill(n,on,you){return `<span class="pill ${on?'on':''} ${you?'you':''}">${n}${you?'(나)':''} ${on?'✊':''}</span>`;}
+
+/* ---------- 루프 ---------- */
+const SPEED=9,MINX=-9.2,MAXX=9.2;let lastNet=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+  if(phase===PH.WALK)updateMove(dt);
+  if(phase===PH.MG){hostUpdateMg(dt);renderMg();}
+  for(const slot of['me','other']){const p=players[slot];if(!p)continue;p.group.position.set(p.x,0,p.z);p.group.rotation.y=p.rot;animLimbs(p,dt,t);}
+  if(players.me){const p=players.me;camera.position.lerp(new THREE.Vector3(p.x*0.4,7,p.z-11),0.12);camera.lookAt(p.x*0.4,3,p.z+6);}
+  renderer.render(scene,camera);
+  if(connected&&players.me&&performance.now()-lastNet>66){lastNet=performance.now();const p=players.me;sendPos&&sendPos({x:p.x,z:p.z,rot:p.rot,moving:p.moving,char:myChar});}
+}
+function updateMove(dt){
+  const p=players.me;if(!p)return;let dx=0,dz=0;
+  if(keys['w']||keys['arrowup'])dz+=1;if(keys['s']||keys['arrowdown'])dz-=1;if(keys['a']||keys['arrowleft'])dx-=1;if(keys['d']||keys['arrowright'])dx+=1;
+  const len=Math.hypot(dx,dz);p.moving=len>0;
+  if(len>0){dx/=len;dz/=len;p.x=Math.max(MINX,Math.min(MAXX,p.x+dx*SPEED*dt));p.z+=dz*SPEED*dt;p.rot=Math.atan2(dx,dz);}
+  const g=gates[courseIndex];if(g&&g.userData.closed){const wall=g.userData.z-2.0;if(p.z>wall)p.z=wall;}
+  if(p.z<-12)p.z=-12;
+  if(isHost&&players.other){const c=COURSES[courseIndex];const near=pl=>pl&&pl.z>c.z-6;if(near(players.me)&&near(players.other)){startMinigame();broadcastState('mg');}}
+}
+function animLimbs(p,dt,t){if(p._pulse>0)p._pulse-=dt;const sw=p.moving?Math.sin(t*10)*0.7:0;if(p.parts){p.parts.lLeg.rotation.x=sw;p.parts.rLeg.rotation.x=-sw;p.parts.lArm.rotation.x=-sw;p.parts.rArm.rotation.x=sw;if(p._pulse>0){p.parts.lArm.rotation.x=-1.2;p.parts.rArm.rotation.x=-1.2;}}}
+
+/* ---------- 부트 ---------- */
+initThree();
+</script>
+</body>
+</html>
